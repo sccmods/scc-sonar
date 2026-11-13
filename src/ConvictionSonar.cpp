@@ -32,6 +32,7 @@
 //   +0x2DE4B, thiscall(list, 1, name), ret 0xC). That list redraws transparent surfaces (water,
 //   glass) with the sonar view material, a flat distance-shaded sheet carrying the wave ring, on
 //   top of the normal render.
+//   [Sonar] SkipDecals: with HideSonarMaterial off, the same stub drops decal-only nodes from that list.
 //
 // The pulse (Conviction_game.exe, base 0x400000):
 //   AGI_SonarGoggles (script GI_SonarGoggles, vtable 0xFC863C) Tick slot +0xA4 = 0x545F73 calls the
@@ -107,6 +108,7 @@ struct Settings {
     float bloomW[3] = {1.0f, 1.0f, 1.0f};  // small / medium / large
     float fade = 0.0f;  // seconds
     bool hideSonarMaterial = false;
+    bool skipDecals = false;
     bool disablePulse = false;
     bool enhanced = false;
     bool hideLkp = false;
@@ -124,6 +126,7 @@ void LoadSettings(bool log) {
         s.hide[kGlowAlways] = ReadBool("Highlight", "HideAlwaysGlowingObjects", true);
     }
     s.hideSonarMaterial = ReadBool("Sonar", "HideSonarMaterial", true);
+    s.skipDecals = ReadBool("Sonar", "SkipDecals", true);
     s.disablePulse = ReadBool("Sonar", "DisablePulse", true);
     s.enhanced = ReadBool("Sonar", "EnhancedVision", false);
     s.hideLkp = ReadBool("Highlight", "HideLastKnownPosition", false);  // not under DisableEnemyHighlight
@@ -155,13 +158,14 @@ void LoadSettings(bool log) {
     for (int i = 0; i < 3; ++i) g_s.bloomW[i] = s.bloomW[i];
     g_s.fade = s.fade;
     g_s.hideSonarMaterial = s.hideSonarMaterial;
+    g_s.skipDecals = s.skipDecals;
     g_s.disablePulse = s.disablePulse;
     g_s.enhanced = s.enhanced;
     g_s.hideLkp = s.hideLkp;
     g_s.nv = s.nv;
     if (!log) return;
-    Log("Settings: Sonar HideSonarMaterial=%d DisablePulse=%d EnhancedVision=%d HideLastKnownPosition=%d",
-        s.hideSonarMaterial, s.disablePulse, s.enhanced, s.hideLkp);
+    Log("Settings: Sonar HideSonarMaterial=%d SkipDecals=%d DisablePulse=%d EnhancedVision=%d HideLastKnownPosition=%d",
+        s.hideSonarMaterial, s.skipDecals, s.disablePulse, s.enhanced, s.hideLkp);
     Log("Settings: Highlight hide SonarVisible=%d EnemyGlow=%d CivGlow=%d ObjGlow=%d AlwaysGlow=%d",
         s.hide[0], s.hide[1], s.hide[2], s.hide[3], s.hide[4]);
     Log("Settings: NightVision Enable=%d Exposure=%.3f Color=(%.3f, %.3f, %.3f) Gamma=%.3f Lift=%.3f "
@@ -302,9 +306,46 @@ void __fastcall ListStub(void* self, void* edx, void* list, const char* name, vo
 using DrawTransFn = void(__fastcall*)(void* self, void* edx, void* list, int flag, const char* name);
 DrawTransFn g_drawTrans = nullptr;
 
+// The list is an array of l3d::GeomNode* (+0 data, +4 count; the function reads nothing else).
+// GeomNode +0x100 / +0x104: material entries (8 bytes, props pointer first) / count. Every material
+// type registers "Decal" at props +0x23. Wall damage, dirt and paint decals are "glass" materials,
+// so this list repaints them as bright sonar patches; nodes whose materials are all decals are left out.
+struct NodeArray { void** data; int count; int cap; };
+NodeArray g_kept{};  // render thread only
+
+bool AllDecals(const BYTE* node) {
+    __try {
+        const BYTE* mats = *reinterpret_cast<const BYTE* const*>(node + 0x100);
+        int n = *reinterpret_cast<const int*>(node + 0x104);
+        if (!mats || n <= 0 || n > 256) return false;
+        for (int i = 0; i < n; ++i) {
+            const BYTE* props = *reinterpret_cast<const BYTE* const*>(mats + i * 8);
+            if (!props || !props[0x23]) return false;
+        }
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 void __fastcall TransStub(void* self, void* edx, void* list, int flag, const char* name) {
     if (g_s.hideSonarMaterial) return;
-    g_drawTrans(self, edx, list, flag, name);
+    if (!g_s.skipDecals || !list) return g_drawTrans(self, edx, list, flag, name);
+    const NodeArray* in = static_cast<const NodeArray*>(list);
+    if (in->count <= 0 || !in->data) return g_drawTrans(self, edx, list, flag, name);
+    if (in->count > g_kept.cap) {
+        void** grown = static_cast<void**>(realloc(g_kept.data, in->count * sizeof(void*)));
+        if (!grown) return g_drawTrans(self, edx, list, flag, name);
+        g_kept.data = grown;
+        g_kept.cap = in->count;
+    }
+    int k = 0;
+    for (int i = 0; i < in->count; ++i) {
+        void* node = in->data[i];
+        if (node && !AllDecals(static_cast<const BYTE*>(node))) g_kept.data[k++] = node;
+    }
+    g_kept.count = k;
+    if (k) g_drawTrans(self, edx, &g_kept, flag, name);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -687,7 +728,7 @@ extern "C" __declspec(dllexport) int __cdecl ConvictionReload() {
         "Exposure=%.3f Gamma=%.3f Bloom=%.3f FadeTime=%.3f",
         g_s.hideSonarMaterial, g_s.disablePulse, g_s.hide[0], g_s.hide[1], g_s.hide[2], g_s.hide[3], g_s.hide[4],
         g_s.nv, g_s.exposure, g_s.gamma, g_s.bloom, g_s.fade);
-    Log("  EnhancedVision=%d HideLastKnownPosition=%d", g_s.enhanced, g_s.hideLkp);
+    Log("  SkipDecals=%d EnhancedVision=%d HideLastKnownPosition=%d", g_s.skipDecals, g_s.enhanced, g_s.hideLkp);
     return 1;
 }
 
