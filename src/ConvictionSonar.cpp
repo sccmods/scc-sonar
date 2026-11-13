@@ -44,6 +44,18 @@
 //   0x545E4D) to a stub that skips the function. The marks are game state that both co-op PCs
 //   simulate (lockstep), and this mod is per-PC, so the stub never skips it in a networked session
 //   ([0x142DFC4] != 0): DisablePulse only acts in single player.
+//
+// [Sonar] EnhancedVision.
+//   Four single-caller calls in LeadD3DRender become stubs that read the setting live:
+//     +0x2781A -> +0x2581C  movement distortion; skipped
+//     +0x2CB8  -> +0x2C382  sonar byte read for "mov [esi+642Ch],al"; recorded, 0 returned instead
+//     +0x3643  -> +0x2E3E7  sonar overlay pass; run only while the recorded byte is set
+//     +0x2E4E1 -> +0x2DD62  "DrawVisibleOpaque" list (the opaque twin of DrawVisibleTransparent); skipped
+//
+// [Highlight] HideLastKnownPosition: entry hook on exe 0x57102A, thiscall(pawn, int
+//   visible), ret 4, which shows / hides the LKP ghost (pawn+0xA8C bit 0x40) and sends LKP_VISIBLE /
+//   LKP_HIDDEN to the controller at pawn+0xA24. On: always called with visible = 0. Those events
+//   may reach game script, so the key is solo: the hook passes the call through while networked.
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -96,6 +108,8 @@ struct Settings {
     float fade = 0.0f;  // seconds
     bool hideSonarMaterial = false;
     bool disablePulse = false;
+    bool enhanced = false;
+    bool hideLkp = false;
 };
 volatile Settings g_s;
 FILETIME g_iniTime{};
@@ -111,6 +125,8 @@ void LoadSettings(bool log) {
     }
     s.hideSonarMaterial = ReadBool("Sonar", "HideSonarMaterial", true);
     s.disablePulse = ReadBool("Sonar", "DisablePulse", true);
+    s.enhanced = ReadBool("Sonar", "EnhancedVision", false);
+    s.hideLkp = ReadBool("Highlight", "HideLastKnownPosition", false);  // not under DisableEnemyHighlight
     s.nv = ReadBool("NightVision", "Enable", true);
     s.exposure = Clamp(ReadFloat("NightVision", "Exposure", 7.5f), 0.0f, 100.0f);
     s.color[0] = Clamp(ReadFloat("NightVision", "Red", 0.35f), 0.0f, 10.0f);
@@ -140,9 +156,12 @@ void LoadSettings(bool log) {
     g_s.fade = s.fade;
     g_s.hideSonarMaterial = s.hideSonarMaterial;
     g_s.disablePulse = s.disablePulse;
+    g_s.enhanced = s.enhanced;
+    g_s.hideLkp = s.hideLkp;
     g_s.nv = s.nv;
     if (!log) return;
-    Log("Settings: Sonar HideSonarMaterial=%d DisablePulse=%d", s.hideSonarMaterial, s.disablePulse);
+    Log("Settings: Sonar HideSonarMaterial=%d DisablePulse=%d EnhancedVision=%d HideLastKnownPosition=%d",
+        s.hideSonarMaterial, s.disablePulse, s.enhanced, s.hideLkp);
     Log("Settings: Highlight hide SonarVisible=%d EnemyGlow=%d CivGlow=%d ObjGlow=%d AlwaysGlow=%d",
         s.hide[0], s.hide[1], s.hide[2], s.hide[3], s.hide[4]);
     Log("Settings: NightVision Enable=%d Exposure=%.3f Color=(%.3f, %.3f, %.3f) Gamma=%.3f Lift=%.3f "
@@ -522,6 +541,112 @@ void InstallBloomHook(HMODULE render) {
     else Log("VirtualProtect failed at LeadD3DRender+0x%lX", kRvaBloomWeights);
 }
 
+// ---------------------------------------------------------------------------------------------
+// EnhancedVision (render thread)
+// ---------------------------------------------------------------------------------------------
+using ThisFn = void(__fastcall*)(void* self, void* edx);
+using ByteFn = unsigned char(__fastcall*)(void* self, void* edx);
+using DrawOpaqueFn = void(__fastcall*)(void* self, void* edx, void* list, int b, const char* name);
+ThisFn g_distort = nullptr, g_overlay = nullptr;
+ByteFn g_sonarByte = nullptr;
+DrawOpaqueFn g_drawOpaque = nullptr;
+volatile unsigned char g_sonarSeen = 0;
+
+void __fastcall DistortStub(void* self, void* edx) {
+    if (!g_s.enhanced) g_distort(self, edx);
+}
+
+unsigned char __fastcall SonarByteStub(void* self, void* edx) {
+    unsigned char on = g_sonarByte(self, edx);
+    g_sonarSeen = on;
+    return g_s.enhanced ? 0 : on;
+}
+
+void __fastcall OverlayStub(void* self, void* edx) {
+    if (g_s.enhanced && !g_sonarSeen) return;
+    g_overlay(self, edx);
+}
+
+void __fastcall OpaqueStub(void* self, void* edx, void* list, int b, const char* name) {
+    if (!g_s.enhanced) g_drawOpaque(self, edx, list, b, name);
+}
+
+struct EvSite {
+    DWORD rva;          // the 5-byte call
+    DWORD target;       // its original callee
+    const char* before; // bytes ending at the call
+    void* stub;
+    const char* what;
+};
+
+// All four or none (the overlay gate depends on the recorded byte).
+void InstallEnhancedVision(BYTE* base) {
+    g_distort = reinterpret_cast<ThisFn>(base + 0x2581C);
+    g_sonarByte = reinterpret_cast<ByteFn>(base + 0x2C382);
+    g_overlay = reinterpret_cast<ThisFn>(base + 0x2E3E7);
+    g_drawOpaque = reinterpret_cast<DrawOpaqueFn>(base + 0x2DD62);
+    const EvSite sites[] = {
+        {0x2781A, 0x2581C, "83 C4 1C 8B CE", reinterpret_cast<void*>(&DistortStub), "movement distortion"},
+        {0x2CB8, 0x2C382, "8D 8E BC 6D 00 00", reinterpret_cast<void*>(&SonarByteStub), "sonar byte (view+0x642C)"},
+        {0x3643, 0x2E3E7, "8D 8F BC 6D 00 00", reinterpret_cast<void*>(&OverlayStub), "sonar overlay pass"},
+        {0x2E4E1, 0x2DD62, "57 8D 43 0C 50 8B CB", reinterpret_cast<void*>(&OpaqueStub), "DrawVisibleOpaque"},
+    };
+    // +0x2C382: mov eax,[ecx] ; mov eax,[eax+6198h] ; mov al,[eax+1B4h] ; ret
+    bool ok = scc::CheckBytes(reinterpret_cast<DWORD>(base + 0x2C382), "8B 01 8B 80 98 61 00 00 8A 80 B4 01 00 00 C3");
+    // DrawVisibleOpaque: push offset "DrawVisibleOpaque" 11 bytes before the call
+    const BYTE* q = base + 0x2E4E1 - 12;
+    ok = ok && q[0] == 0x68 && *reinterpret_cast<const DWORD*>(q + 1) == reinterpret_cast<DWORD>(base) + 0x4A0FC &&
+         strcmp(reinterpret_cast<const char*>(base + 0x4A0FC), "DrawVisibleOpaque") == 0;
+    for (const EvSite& s : sites) {
+        const BYTE* p = base + s.rva;
+        size_t n = strlen(s.before) / 3 + 1;
+        DWORD t = p[0] == 0xE8 && scc::CheckBytes(reinterpret_cast<DWORD>(p - n), s.before) ? CallTarget(p) : 0;
+        if (t != reinterpret_cast<DWORD>(base) + s.target && t != reinterpret_cast<DWORD>(s.stub)) ok = false;
+    }
+    if (!ok) {
+        Log("Unexpected bytes at the EnhancedVision sites; EnhancedVision not installed");
+        return;
+    }
+    for (const EvSite& s : sites) {
+        BYTE* p = base + s.rva;
+        if (CallTarget(p) == reinterpret_cast<DWORD>(s.stub)) continue;
+        if (WriteCall(p, s.stub, 5)) Log("Hooked LeadD3DRender+0x%lX %s", s.rva, s.what);
+        else Log("VirtualProtect failed at LeadD3DRender+0x%lX", s.rva);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// HideLastKnownPosition (exe, game thread)
+// ---------------------------------------------------------------------------------------------
+constexpr DWORD kVaLkp = 0x57102A;
+using LkpFn = void(__fastcall*)(void* pawn, void* edx, int visible);
+LkpFn g_origLkp = nullptr;
+
+void __fastcall LkpHook(void* pawn, void* edx, int visible) {
+    g_origLkp(pawn, edx, g_s.hideLkp && !Networked() ? 0 : visible);  // solo: the events are sim state
+}
+
+void InstallLkpHook() {
+    if (reinterpret_cast<DWORD>(GetModuleHandleA(nullptr)) != 0x400000) return;
+    // push ebx ; push esi ; mov esi,ecx ; test byte [esi+0A98h],10h (11 bytes, position independent)
+    // | push edi ; je
+    if (!scc::CheckBytes(kVaLkp, "53 56 8B F1 F6 86 98 0A 00 00 10 57 74 18")) {
+        Log("Unexpected bytes at 0x%lX (last known position); HideLastKnownPosition not installed", kVaLkp);
+        return;
+    }
+    auto t = static_cast<BYTE*>(VirtualAlloc(nullptr, 32, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    if (!t) return;
+    memcpy(t, reinterpret_cast<void*>(kVaLkp), 11);
+    t[11] = 0xE9;
+    *reinterpret_cast<DWORD*>(t + 12) = (kVaLkp + 11) - reinterpret_cast<DWORD>(t + 16);
+    FlushInstructionCache(GetCurrentProcess(), t, 32);
+    g_origLkp = reinterpret_cast<LkpFn>(t);
+    BYTE j[5] = {0xE9};
+    *reinterpret_cast<DWORD*>(j + 1) = reinterpret_cast<DWORD>(&LkpHook) - (kVaLkp + 5);
+    if (WriteCodeAtomic(kVaLkp, j, 5)) Log("Hooked 0x%lX last known position", kVaLkp);
+    else Log("VirtualProtect failed at 0x%lX", kVaLkp);
+}
+
 DWORD WINAPI Worker(LPVOID) {
     HMODULE render = nullptr;
     for (int i = 0; i < 60000 && !(render = GetModuleHandleA("LeadD3DRender.dll")); ++i) Sleep(5);
@@ -532,6 +657,7 @@ DWORD WINAPI Worker(LPVOID) {
     WaitModuleReady(render);  // not while the loader is still relocating it
     InstallHooks(render);
     InstallTransparentHook(reinterpret_cast<BYTE*>(render));
+    InstallEnhancedVision(reinterpret_cast<BYTE*>(render));
     InstallBloomHook(render);
 
     // Live reload: edit the INI while playing and the change applies within half a second.
@@ -561,6 +687,7 @@ extern "C" __declspec(dllexport) int __cdecl ConvictionReload() {
         "Exposure=%.3f Gamma=%.3f Bloom=%.3f FadeTime=%.3f",
         g_s.hideSonarMaterial, g_s.disablePulse, g_s.hide[0], g_s.hide[1], g_s.hide[2], g_s.hide[3], g_s.hide[4],
         g_s.nv, g_s.exposure, g_s.gamma, g_s.bloom, g_s.fade);
+    Log("  EnhancedVision=%d HideLastKnownPosition=%d", g_s.enhanced, g_s.hideLkp);
     return 1;
 }
 
@@ -579,6 +706,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
     IniTime(&g_iniTime);
     LoadSettings(true);
     InstallPulseHook();  // the exe is already mapped; patch it before the game ticks
+    InstallLkpHook();
     if (HANDLE h = CreateThread(nullptr, 0, Worker, nullptr, 0, nullptr)) CloseHandle(h);
     return TRUE;
 }
