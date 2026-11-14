@@ -48,8 +48,8 @@
 // [Sonar] EnhancedVision.
 //   Four single-caller calls in LeadD3DRender become stubs that read the setting live:
 //     +0x2781A -> +0x2581C  movement distortion; skipped
-//     +0x2CB8  -> +0x2C382  sonar byte read for "mov [esi+642Ch],al"; recorded, 0 returned instead
-//     +0x3643  -> +0x2E3E7  sonar overlay pass; run only while the recorded byte is set
+//     +0x2CB8  -> +0x2C382  sonar byte read for "mov [esi+642Ch],al"; 0 returned instead
+//     +0x3643  -> +0x2E3E7  sonar overlay pass; run only while the view's sonar byte (+0x2C382) is set
 //     +0x2E4E1 -> +0x2DD62  "DrawVisibleOpaque" list (the opaque twin of DrawVisibleTransparent); skipped
 //
 // [Highlight] HideLastKnownPosition: entry hook on exe 0x57102A, thiscall(pawn, int
@@ -173,6 +173,39 @@ void LoadSettings(bool log) {
         s.contrast, s.bloom, s.bloomW[0], s.bloomW[1], s.bloomW[2], s.fade);
 }
 
+// The watcher thread and Conviction.Sync's ConvictionReload (game thread) both reload: one at a
+// time, and again while the file changed during the read, so the last save always wins.
+CRITICAL_SECTION g_loadLock;
+
+void Reload(bool log) {
+    EnterCriticalSection(&g_loadLock);
+    for (int i = 0; i < 4; ++i) {
+        FILETIME before{}, after{};
+        IniTime(&before);
+        LoadSettings(log);
+        IniTime(&after);
+        g_iniTime = after;
+        if (CompareFileTime(&before, &after) == 0) break;
+    }
+    LeaveCriticalSection(&g_loadLock);
+}
+
+// One watcher poll: reloads once the INI time differs and has stayed the same for one poll.
+void WatchIni() {
+    static FILETIME s_seen{};
+    FILETIME t;
+    if (!IniTime(&t)) return;
+    EnterCriticalSection(&g_loadLock);
+    bool changed = CompareFileTime(&t, &g_iniTime) != 0;
+    LeaveCriticalSection(&g_loadLock);
+    if (!changed) return;
+    if (CompareFileTime(&t, &s_seen) != 0) {
+        s_seen = t;  // still being written, perhaps
+        return;
+    }
+    Reload(true);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Sonar state and fade (render thread only)
 // ---------------------------------------------------------------------------------------------
@@ -187,34 +220,70 @@ bool SonarOn(const BYTE* pass) {
     }
 }
 
-float g_blend = 0.0f;  // 0 = vanilla look, 1 = full night vision
-bool g_lastSonar = false;
+// One fade per view. Split screen draws two views a frame through the same renderer and the same
+// pass objects; what tells them apart is the view's PostOptions* (post pass +0xB8, from
+// [[renderer+0x6198]+0x1A0]), which the exe fills per viewport ([[viewport+0x164]+4], 0x7896B1)
+// next to the sonar byte (+0x1B4 = [[viewport+0x164]+0x1C]).
+struct ViewFade {
+    const void* key;  // the view's PostOptions*
+    float blend;      // 0 = vanilla look, 1 = full night vision
+    bool sonar;
+    LARGE_INTEGER tick;
+};
+constexpr int kViews = 4;
+ViewFade g_views[kViews] = {};
+int g_viewNext = 0;
+const BYTE* volatile g_postPass = nullptr;  // the post pass (a fixed member of the renderer)
 unsigned g_dumpMask = 0;  // registers whose vanilla value is logged on the next upload
 int g_sonarCount = 0;
-LARGE_INTEGER g_lastTick{}, g_freq{};
+LARGE_INTEGER g_freq{};
 
-void UpdateBlend(const BYTE* pass) {
+const void* ViewKey(const BYTE* pass) {
+    __try {
+        return pass ? *reinterpret_cast<const void* const*>(pass + 0xB8) : nullptr;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return nullptr;
+    }
+}
+
+ViewFade* FindView(const void* key) {
+    for (ViewFade& v : g_views)
+        if (v.key == key) return &v;
+    return nullptr;
+}
+
+// The current view's fade; called once per view and frame (the c8 upload of its composite).
+ViewFade* UpdateBlend(const BYTE* pass) {
+    g_postPass = pass;
+    const void* key = ViewKey(pass);
     bool on = SonarOn(pass);
-    if (on != g_lastSonar) {
-        g_lastSonar = on;
-        Log("Sonar %s", on ? "on" : "off");
+    ViewFade* v = FindView(key);
+    if (!v) {
+        v = &g_views[g_viewNext];
+        g_viewNext = (g_viewNext + 1) % kViews;
+        *v = {key, 0.0f, false, {}};
+    }
+    if (on != v->sonar) {
+        v->sonar = on;
+        Log("Sonar %s (view %d)", on ? "on" : "off", static_cast<int>(v - g_views));
         // Log the level's own composite values for the first few sonar uses (tuning aid).
         if (on && g_sonarCount++ < 3) g_dumpMask = ~0u;
     }
     LARGE_INTEGER now;
     QueryPerformanceCounter(&now);
-    float dt = g_lastTick.QuadPart ? float(double(now.QuadPart - g_lastTick.QuadPart) / double(g_freq.QuadPart)) : 0.0f;
-    g_lastTick = now;
+    float dt = v->tick.QuadPart ? float(double(now.QuadPart - v->tick.QuadPart) / double(g_freq.QuadPart)) : 0.0f;
+    v->tick = now;
     dt = Clamp(dt, 0.0f, 0.1f);
     float target = (on && g_s.nv) ? 1.0f : 0.0f;
-    float fade = g_s.fade;
+    float fade = g_s.fade, b = v->blend;
     if (fade <= 0.0f) {
-        g_blend = target;
+        b = target;
     } else {
         float step = dt / fade;
-        g_blend = target > g_blend ? (g_blend + step > target ? target : g_blend + step)
-                                   : (g_blend - step < target ? target : g_blend - step);
+        b = target > b ? (b + step > target ? target : b + step) : (b - step < target ? target : b - step);
     }
+    v->blend = b;
+    return v;
 }
 
 inline float Lerp(float a, float b, float t) { return a + (b - a) * t; }
@@ -230,14 +299,16 @@ inline SetPSConstF RealSet(void* dev) {
 }
 
 // Same stack as the stdcall device method plus the pass object in ecx.
+ViewFade* g_cur = nullptr;  // the view being composited (render thread)
+
 HRESULT __fastcall Const_Impl(const BYTE* pass, void*, void* dev, UINT reg, const float* data, UINT count) {
-    if (reg == 8) UpdateBlend(pass);  // c8 is the first of these uploads in the composite function
+    if (reg == 8) g_cur = UpdateBlend(pass);  // c8 is the first of these uploads in the composite function
     if (count != 1 || !data) return RealSet(dev)(dev, reg, data, count);
     if (g_dumpMask & (1u << reg)) {
         g_dumpMask &= ~(1u << reg);
         Log("  sonar on, level value c%u = (%.4f, %.4f, %.4f, %.4f)", reg, data[0], data[1], data[2], data[3]);
     }
-    float b = g_blend;
+    float b = g_cur ? g_cur->blend : 0.0f;
     if (b <= 0.0f) return RealSet(dev)(dev, reg, data, count);
 
     float v[4];
@@ -273,14 +344,15 @@ __declspec(naked) void Stub_Const() {
     }
 }
 
-// c11 cBloomWeights in the bloom pass. The bloom pass has no pass object we know, so it uses the
-// blend from the composite hook (at most one frame old). g_bloomNext is the previous hook in the
-// chain (scc::ChainCall6) or null for the real device call.
+// c11 cBloomWeights in the bloom pass, which runs in the same post pass before the composite: the
+// view is the one whose PostOptions* the post pass holds now, its fade at most one frame old.
+// g_bloomNext is the previous hook in the chain (scc::ChainCall6) or null for the real device call.
 SetPSConstF g_bloomNext = nullptr;
 
 HRESULT __stdcall Stub_BloomWeights(void* dev, UINT reg, const float* data, UINT count) {
     float v[4];
-    float b = g_blend;
+    const ViewFade* view = g_postPass ? FindView(ViewKey(g_postPass)) : nullptr;
+    float b = view ? view->blend : 0.0f;
     if (b > 0.0f && count == 1 && data) {
         memcpy(v, data, sizeof(v));
         for (int i = 0; i < 3; ++i) v[i] *= Lerp(1.0f, g_s.bloom * g_s.bloomW[i], b);
@@ -576,20 +648,18 @@ using DrawOpaqueFn = void(__fastcall*)(void* self, void* edx, void* list, int b,
 ThisFn g_distort = nullptr, g_overlay = nullptr;
 ByteFn g_sonarByte = nullptr;
 DrawOpaqueFn g_drawOpaque = nullptr;
-volatile unsigned char g_sonarSeen = 0;
 
 void __fastcall DistortStub(void* self, void* edx) {
     if (!g_s.enhanced) g_distort(self, edx);
 }
 
 unsigned char __fastcall SonarByteStub(void* self, void* edx) {
-    unsigned char on = g_sonarByte(self, edx);
-    g_sonarSeen = on;
-    return g_s.enhanced ? 0 : on;
+    return g_s.enhanced ? 0 : g_sonarByte(self, edx);
 }
 
+// Both sites pass the same object (renderer+0x6DBC), so the byte read here is the view being drawn.
 void __fastcall OverlayStub(void* self, void* edx) {
-    if (g_s.enhanced && !g_sonarSeen) return;
+    if (g_s.enhanced && !g_sonarByte(self, edx)) return;
     g_overlay(self, edx);
 }
 
@@ -605,7 +675,7 @@ struct EvSite {
     const char* what;
 };
 
-// All four or none (the overlay gate depends on the recorded byte).
+// All four or none (the overlay gate stands in for the byte the setup stub hides).
 void InstallEnhancedVision(BYTE* base) {
     g_distort = reinterpret_cast<ThisFn>(base + 0x2581C);
     g_sonarByte = reinterpret_cast<ByteFn>(base + 0x2C382);
@@ -686,15 +756,11 @@ DWORD WINAPI Worker(LPVOID) {
     InstallEnhancedVision(reinterpret_cast<BYTE*>(render));
     InstallBloomHook(render);
 
-    // Live reload: edit the INI while playing and the change applies within half a second.
+    // Live reload without Conviction.Sync: a change applies within a second.
     bool live = ReadBool("MAIN", "LiveReload", true);
     while (live) {
         Sleep(500);
-        FILETIME t;
-        if (IniTime(&t) && CompareFileTime(&t, &g_iniTime) != 0) {
-            g_iniTime = t;
-            LoadSettings(true);
-        }
+        WatchIni();
     }
     return 0;
 }
@@ -704,11 +770,9 @@ DWORD WINAPI Worker(LPVOID) {
 // Re-reads this mod's INI and applies every setting that can change while the game runs.
 // Called by Conviction.Sync on the game thread whenever the INI changes. Returns 1.
 // Every hook is installed regardless of the settings and reads g_s each frame / tick, so nothing
-// is re-patched here. The INI time is taken first so the LiveReload watcher sees no change and
-// does not reload a second time.
+// is re-patched here. Reload() records the INI time, so the LiveReload watcher does not reload again.
 extern "C" __declspec(dllexport) int __cdecl ConvictionReload() {
-    IniTime(&g_iniTime);
-    LoadSettings(false);
+    Reload(false);
     Log("Settings reloaded (Conviction.Sync): HideSonarMaterial=%d DisablePulse=%d Hide=%d%d%d%d%d NightVision=%d "
         "Exposure=%.3f Gamma=%.3f Bloom=%.3f FadeTime=%.3f",
         g_s.hideSonarMaterial, g_s.disablePulse, g_s.hide[0], g_s.hide[1], g_s.hide[2], g_s.hide[3], g_s.hide[4],
@@ -721,6 +785,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
     if (reason != DLL_PROCESS_ATTACH) return TRUE;
     DisableThreadLibraryCalls(module);
     InitializeCriticalSection(&g_logLock);
+    InitializeCriticalSection(&g_loadLock);
     QueryPerformanceFrequency(&g_freq);
     GetModuleFileNameA(module, g_dir, MAX_PATH);
     if (char* slash = strrchr(g_dir, '\\')) *slash = '\0';
