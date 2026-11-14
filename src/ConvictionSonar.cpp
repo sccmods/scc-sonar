@@ -25,9 +25,8 @@
 //     c22 (cNoiseTerms)   = (tiling x, tiling y, noise intensity, 0)              +0x25728
 //   These "call dword ptr [ecx+1B4h]" are redirected to one naked stub that passes esi to a
 //   wrapper; it changes the float4 while sonar is on and forwards to SetPixelShaderConstantF.
-//   Bloom pass +0x274AF uploads c11 cBloomWeights (small, medium, large). ConvictionBloom hooks
-//   the same call, so this mod chains onto whatever is there (waiting for ConvictionBloom first
-//   when it is loaded) and scales the weights while sonar is on.
+//   Bloom pass +0x274AF uploads c11 cBloomWeights (small, medium, large). Hooked through
+//   scc::ChainCall6 (other hooks on the call stay chained); scales the weights while sonar is on.
 //   [Sonar] HideSonarMaterial: skips the overlay pass's "DrawVisibleTransparent" call (+0x2E545 ->
 //   +0x2DE4B, thiscall(list, 1, name), ret 0xC). That list redraws transparent surfaces (water,
 //   glass) with the sonar view material, a flat distance-shaded sheet carrying the wave ring, on
@@ -276,7 +275,7 @@ __declspec(naked) void Stub_Const() {
 
 // c11 cBloomWeights in the bloom pass. The bloom pass has no pass object we know, so it uses the
 // blend from the composite hook (at most one frame old). g_bloomNext is the previous hook in the
-// chain (ConvictionBloom's stub) or null for the real device call.
+// chain (scc::ChainCall6) or null for the real device call.
 SetPSConstF g_bloomNext = nullptr;
 
 HRESULT __stdcall Stub_BloomWeights(void* dev, UINT reg, const float* data, UINT count) {
@@ -445,10 +444,8 @@ bool ListHooked(const BYTE* base, const ListSite& s) {
     return ListPrefixMatches(base, s) && CallTarget(base + s.rva) == reinterpret_cast<DWORD>(s.stub);
 }
 
-// Bloom and DarkAmbient patch LeadD3DRender pages at the same instant from their own threads, and
-// the render thread may already run this code: WriteCodeAtomic takes the shared patch lock (without
-// it one mod restores page protection while another is mid-write -> AV) and swaps the bytes in one
-// locked write.
+// Other mods may patch LeadD3DRender pages at the same instant, and the render thread may already
+// run this code: WriteCodeAtomic takes the shared patch lock and swaps the bytes in one locked write.
 bool WriteCode(BYTE* p, const BYTE* code, size_t n) {
     return WriteCodeAtomic(reinterpret_cast<DWORD>(p), code, n);
 }
@@ -559,27 +556,15 @@ void InstallBloomHook(HMODULE render) {
             kRvaBloomWeights);
         return;
     }
-    // ConvictionBloom patches this call too. Let it go first, then chain onto its stub.
-    if (memcmp(p, call, sizeof(call)) == 0 && GetModuleHandleA("ConvictionBloom.asi")) {
-        for (int i = 0; i < 200 && memcmp(p, call, sizeof(call)) == 0; ++i) Sleep(50);
-        if (memcmp(p, call, sizeof(call)) == 0) Log("ConvictionBloom is loaded but never hooked c11; hooking alone");
-    }
-    PatchLock lock;  // never read Bloom's call half-written (mutex is recursive; WriteCall re-takes it)
-    void* stub = reinterpret_cast<void*>(&Stub_BloomWeights);
-    if (memcmp(p, call, sizeof(call)) == 0) {
-        g_bloomNext = nullptr;
-    } else if (p[0] == 0xE8 && p[5] == 0x90) {
-        DWORD target = CallTarget(p);
-        if (target == reinterpret_cast<DWORD>(stub)) return;
-        g_bloomNext = reinterpret_cast<SetPSConstF>(target);
-        Log("LeadD3DRender+0x%lX already hooked by another mod (-> %08lX); chaining", kRvaBloomWeights, target);
-    } else {
+    int r = scc::ChainCall6(p, call, reinterpret_cast<void*>(&Stub_BloomWeights), reinterpret_cast<void**>(&g_bloomNext));
+    if (r == 0)
         Log("Unexpected bytes at LeadD3DRender+0x%lX (c11 bloom weights); NightVision bloom not installed",
             kRvaBloomWeights);
-        return;
-    }
-    if (WriteCall(p, stub, 6)) Log("Hooked LeadD3DRender+0x%lX c11 cBloomWeights (night-vision bloom)", kRvaBloomWeights);
-    else Log("VirtualProtect failed at LeadD3DRender+0x%lX", kRvaBloomWeights);
+    else if (r < 0)
+        Log("VirtualProtect failed at LeadD3DRender+0x%lX", kRvaBloomWeights);
+    else if (r == 1)
+        Log("Hooked LeadD3DRender+0x%lX c11 cBloomWeights (night-vision bloom)%s", kRvaBloomWeights,
+            g_bloomNext ? ", chained to an earlier hook" : "");
 }
 
 // ---------------------------------------------------------------------------------------------
