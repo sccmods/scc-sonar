@@ -13,7 +13,6 @@ da=SONARSYN
 ru=СОНАРНОЕ ЗРЕНИЕ
 uk=СОНАРНИЙ ЗІР
 zh=声呐视觉
-ar=رؤية السونار
 
 en=Sonar goggles show the world, not enemies.
 fr=Les lunettes sonar montrent le décor, pas les ennemis.
@@ -27,7 +26,6 @@ da=Sonarbrillerne viser verden, ikke fjender.
 ru=Очки-сонар показывают мир, а не врагов.
 uk=Сонарні окуляри показують світ, а не ворогів.
 zh=声呐护目镜显示环境，而非敌人。
-ar=نظارة السونار تظهر العالم لا الأعداء.
 
 en=SUBTLE
 fr=SUBTIL
@@ -41,7 +39,6 @@ da=DISKRET
 ru=МЯГКИЙ
 uk=М’ЯКИЙ
 zh=柔和
-ar=خفيف
 
 en=Lighter tint, some colour stays.
 fr=Teinte plus légère, un peu de couleur reste.
@@ -55,7 +52,6 @@ da=Lettere farvetone, lidt farve bliver.
 ru=Легкий оттенок, часть цвета сохраняется.
 uk=Слабший відтінок, частина кольору лишається.
 zh=色调较淡，保留部分色彩。
-ar=صبغة أخف، مع بقاء بعض الألوان.
 
 en=NIGHT VISION
 fr=VISION NOCTURNE
@@ -69,7 +65,6 @@ da=NATTESYN
 ru=НОЧНОЕ ВИДЕНИЕ
 uk=НІЧНЕ БАЧЕННЯ
 zh=夜视
-ar=رؤية ليلية
 
 en=Bright green picture.
 fr=Image verte et lumineuse.
@@ -83,7 +78,6 @@ da=Lyst grønt billede.
 ru=Яркая зеленая картинка.
 uk=Яскрава зелена картинка.
 zh=明亮的绿色画面。
-ar=صورة خضراء ساطعة.
 
 en=WHITE PHOSPHOR
 fr=PHOSPHORE BLANC
@@ -97,7 +91,6 @@ da=HVID FOSFOR
 ru=БЕЛЫЙ ЛЮМИНОФОР
 uk=БІЛИЙ ЛЮМІНОФОР
 zh=白磷
-ar=فسفور أبيض
 
 en=Bright black-and-white picture.
 fr=Image noir et blanc lumineuse.
@@ -111,7 +104,6 @@ da=Lyst sort-hvidt billede.
 ru=Яркая черно-белая картинка.
 uk=Яскрава чорно-біла картинка.
 zh=明亮的黑白画面。
-ar=صورة ساطعة بالأبيض والأسود.
 
 en=GRAINY
 fr=GRANULEUX
@@ -125,7 +117,6 @@ da=KORNET
 ru=ЗЕРНИСТЫЙ
 uk=ЗЕРНИСТИЙ
 zh=颗粒感
-ar=محبب
 
 en=Green with grain and halos, like real goggles.
 fr=Vert avec grain et halos, comme de vraies lunettes.
@@ -139,7 +130,6 @@ da=Grønt med korn og glorier, som ægte briller.
 ru=Зеленая картинка с зерном и ореолами, как в настоящих очках.
 uk=Зелена картинка із зерном і ореолами, як у справжніх окулярах.
 zh=带颗粒和光晕的绿色画面，如同真实夜视仪。
-ar=أخضر مع حبيبات وهالات، كالنظارات الحقيقية.
 
 en=HIGHLIGHTS
 fr=SURBRILLANCES
@@ -153,7 +143,6 @@ da=FREMHÆVNINGER
 ru=ПОДСВЕТКА
 uk=ПІДСВІТКА
 zh=高亮
-ar=الإبراز
 
 en=SONAR EFFECT
 fr=EFFET SONAR
@@ -167,7 +156,6 @@ da=SONAREFFEKT
 ru=ЭФФЕКТ СОНАРА
 uk=ЕФЕКТ СОНАРА
 zh=声呐效果
-ar=تأثير السونار
 
 en=REMOVE SONAR HIGHLIGHTS
 fr=SANS SURBRILLANCE SONAR
@@ -181,7 +169,6 @@ da=FJERN SONARFREMHÆVNING
 ru=УБРАТЬ ПОДСВЕТКУ СОНАРА
 uk=ПРИБРАТИ ПІДСВІТКУ СОНАРА
 zh=移除声呐高亮
-ar=إزالة إبراز السونار
 
 en=Sonar goggles no longer light up enemies.
 fr=Les lunettes sonar ne font plus ressortir les ennemis.
@@ -195,7 +182,6 @@ da=Sonarbrillerne lyser ikke længere fjender op.
 ru=Очки-сонар больше не подсвечивают врагов.
 uk=Сонарні окуляри більше не підсвічують ворогів.
 zh=声呐护目镜不再高亮敌人。
-ar=لم تعد نظارة السونار تبرز الأعداء.
 
 en=HIDE SILHOUETTES
 fr=MASQUER LES SILHOUETTES
@@ -209,7 +195,6 @@ da=SKJUL SILHUETTER
 ru=СКРЫТЬ СИЛУЭТЫ
 uk=СХОВАТИ СИЛУЕТИ
 zh=隐藏轮廓
-ar=إخفاء الصور الظلية
 
 en=No outlines of people through walls.
 fr=Pas de contours de personnes à travers les murs.
@@ -223,7 +208,6 @@ da=Ingen omrids af personer gennem vægge.
 ru=Не видно контуров людей сквозь стены.
 uk=Без контурів людей крізь стіни.
 zh=不再透过墙壁显示人物轮廓。
-ar=بلا حدود للأشخاص عبر الجدران.
 
 en=HIDE ENEMY GLOW
 fr=SANS LUEUR DES ENNEMIS
@@ -237,7 +221,6 @@ da=SKJUL FJENDEGLØD
 ru=БЕЗ СВЕЧЕНИЯ ВРАГОВ
 uk=БЕЗ СЯЙВА ВОРОГІВ
 zh=隐藏敌人发光
-ar=إخفاء توهج الأعداء
 
 en=Enemies don't glow.
 fr=Les ennemis ne brillent pas.
@@ -251,7 +234,6 @@ da=Fjender gløder ikke.
 ru=Враги не светятся.
 uk=Вороги не світяться.
 zh=敌人不发光。
-ar=لا يتوهج الأعداء.
 
 en=HIDE CIVILIAN GLOW
 fr=SANS LUEUR DES CIVILS
@@ -265,7 +247,6 @@ da=SKJUL CIVILES GLØD
 ru=БЕЗ СВЕЧЕНИЯ МИРНЫХ
 uk=БЕЗ СЯЙВА ЦИВІЛЬНИХ
 zh=隐藏平民发光
-ar=إخفاء توهج المدنيين
 
 en=Civilians don't glow.
 fr=Les civils ne brillent pas.
@@ -279,7 +260,6 @@ da=Civile gløder ikke.
 ru=Мирные жители не светятся.
 uk=Цивільні не світяться.
 zh=平民不发光。
-ar=لا يتوهج المدنيون.
 
 en=HIDE OBJECT GLOW
 fr=SANS LUEUR DES OBJETS
@@ -293,7 +273,6 @@ da=SKJUL OBJEKTGLØD
 ru=БЕЗ СВЕЧЕНИЯ ПРЕДМЕТОВ
 uk=БЕЗ СЯЙВА ОБ’ЄКТІВ
 zh=隐藏物品发光
-ar=إخفاء توهج الأشياء
 
 en=Weapons, lights and items don't glow.
 fr=Armes, lumières et objets ne brillent pas.
@@ -307,7 +286,6 @@ da=Våben, lys og genstande gløder ikke.
 ru=Оружие, лампы и предметы не светятся.
 uk=Зброя, лампи й предмети не світяться.
 zh=武器、灯具和物品不发光。
-ar=لا تتوهج الأسلحة والأضواء والأغراض.
 
 en=HIDE ALWAYS GLOWING OBJECTS
 fr=SANS OBJETS TOUJOURS LUMINEUX
@@ -321,7 +299,6 @@ da=SKJUL ALTID GLØDENDE OBJEKTER
 ru=БЕЗ ВЕЧНО СВЕТЯЩИХСЯ ПРЕДМЕТОВ
 uk=БЕЗ ПОСТІЙНО СВІТНИХ ОБ’ЄКТІВ
 zh=隐藏常亮物体
-ar=إخفاء الأشياء المتوهجة دائما
 
 en=Objects that always glow don't.
 fr=Les objets qui brillent toujours ne brillent plus.
@@ -335,7 +312,6 @@ da=Objekter, der altid gløder, gør det ikke.
 ru=Предметы, которые светятся всегда, больше не светятся.
 uk=Об’єкти, що світяться завжди, більше не світяться.
 zh=常亮的物体不再发光。
-ar=تتوقف الأشياء المتوهجة دائما عن التوهج.
 
 en=HIDE LAST KNOWN POSITION
 fr=MASQUER DERNIÈRE POSITION CONNUE
@@ -349,7 +325,6 @@ da=SKJUL SIDST KENDTE POSITION
 ru=СКРЫТЬ ПОСЛЕДНЮЮ ИЗВЕСТНУЮ ПОЗИЦИЮ
 uk=СХОВАТИ ОСТАННЮ ВІДОМУ ПОЗИЦІЮ
 zh=隐藏最后已知位置
-ar=إخفاء آخر موقع معروف
 
 en=No ghost where enemies last saw you. Applies from the next alert. Single player only.
 fr=Pas de silhouette là où les ennemis vous ont vu en dernier. S'applique dès la prochaine alerte. Solo uniquement.
@@ -363,7 +338,6 @@ da=Intet spøgelse, hvor fjender sidst så dig. Gælder fra næste alarm. Kun si
 ru=Нет силуэта там, где враги видели вас в последний раз. Действует со следующей тревоги. Только в одиночной игре.
 uk=Без силуету там, де вороги бачили вас востаннє. Діє з наступної тривоги. Лише в одиночній грі.
 zh=敌人最后看见你的位置不再显示虚影。从下一次警报起生效。仅限单人。
-ar=لا طيف حيث رآك الأعداء آخر مرة. يطبق من الإنذار التالي. للعب الفردي فقط.
 
 en=NORMAL WATER AND GLASS
 fr=EAU ET VERRE NORMAUX
@@ -377,7 +351,6 @@ da=NORMALT VAND OG GLAS
 ru=ОБЫЧНАЯ ВОДА И СТЕКЛО
 uk=ЗВИЧАЙНІ ВОДА Й СКЛО
 zh=正常水面与玻璃
-ar=ماء وزجاج عاديان
 
 en=Stops sonar painting over water and glass.
 fr=Le sonar ne recouvre plus l'eau et le verre.
@@ -391,7 +364,6 @@ da=Forhindrer sonaren i at male over vand og glas.
 ru=Сонар больше не закрашивает воду и стекло.
 uk=Сонар більше не зафарбовує воду й скло.
 zh=声呐不再覆盖水面和玻璃。
-ar=يمنع السونار من التلوين فوق الماء والزجاج.
 
 en=NORMAL DECALS
 fr=DÉCALS NORMAUX
@@ -405,7 +377,6 @@ da=NORMALE DECALS
 ru=ОБЫЧНЫЕ ДЕКАЛИ
 uk=ЗВИЧАЙНІ ДЕКАЛІ
 zh=正常贴花
-ar=ملصقات عادية
 
 en=Stops sonar lighting up wall damage, dirt and paint decals.
 fr=Le sonar n'éclaire plus les décals de dégâts, de saleté et de peinture sur les murs.
@@ -419,7 +390,6 @@ da=Forhindrer sonaren i at lyse vægskader, snavs og malingsdecals op.
 ru=Сонар больше не подсвечивает декали повреждений, грязи и краски.
 uk=Сонар більше не підсвічує декалі пошкоджень, бруду й фарби на стінах.
 zh=声呐不再点亮墙面损伤、污渍和涂料贴花。
-ar=يمنع السونار من إبراز أضرار الجدران والأوساخ وملصقات الطلاء.
 
 en=NO SONAR PULSE
 fr=SANS IMPULSION SONAR
@@ -433,7 +403,6 @@ da=INGEN SONARPULS
 ru=БЕЗ ИМПУЛЬСА СОНАРА
 uk=БЕЗ ІМПУЛЬСУ СОНАРА
 zh=无声呐脉冲
-ar=بلا نبضة سونار
 
 en=No wave, scan sound or pings every ~10 seconds. Single player only; co-op keeps the pulse.
 fr=Pas d'onde, de son de balayage ni de pings toutes les ~10 secondes. Solo uniquement ; la coop garde l'impulsion.
@@ -447,7 +416,6 @@ da=Ingen bølge, scanningslyd eller ping hvert ~10. sekund. Kun singleplayer; co
 ru=Без волны, звука сканирования и сигналов каждые ~10 секунд. Только в одиночной игре; в кооперативе импульс остается.
 uk=Без хвилі, звуку сканування й сигналів кожні ~10 секунд. Лише в одиночній грі; у кооперативі імпульс лишається.
 zh=不再约每 10 秒出现波纹、扫描声或提示音。仅限单人；合作保留脉冲。
-ar=بلا موجة أو صوت مسح أو إشارات كل ~10 ثوان. للعب الفردي فقط؛ يحتفظ التعاوني بالنبضة.
 
 en=CLEAN SONAR VIEW
 fr=VUE SONAR NETTE
@@ -461,7 +429,6 @@ da=RENT SONARBILLEDE
 ru=ЧИСТЫЙ ВИД СОНАРА
 uk=ЧИСТИЙ ВИГЛЯД СОНАРА
 zh=纯净声呐画面
-ar=رؤية سونار نظيفة
 
 en=No warping and no sonar paint on walls.
 fr=Pas de distorsion ni de peinture sonar sur les murs.
@@ -475,7 +442,6 @@ da=Ingen forvrængning og ingen sonarmaling på vægge.
 ru=Без искажений и сонарной заливки на стенах.
 uk=Без викривлень і сонарного фарбування стін.
 zh=无画面扭曲，墙上无声呐涂层。
-ar=بلا تشوه ولا تلوين سونار على الجدران.
 
 en=NIGHT VISION LOOK
 fr=ASPECT VISION NOCTURNE
@@ -489,7 +455,6 @@ da=NATTESYNSSTIL
 ru=ПОД НОЧНОЕ ВИДЕНИЕ
 uk=ВИГЛЯД НІЧНОГО БАЧЕННЯ
 zh=夜视外观
-ar=مظهر الرؤية الليلية
 
 en=Sonar makes the picture bright and green.
 fr=Le sonar rend l'image lumineuse et verte.
@@ -503,7 +468,6 @@ da=Sonar gør billedet lyst og grønt.
 ru=Сонар делает картинку яркой и зеленой.
 uk=Сонар робить картинку яскравою й зеленою.
 zh=声呐使画面明亮并呈绿色。
-ar=يجعل السونار الصورة ساطعة وخضراء.
 
 en=BRIGHTNESS
 fr=LUMINOSITÉ
@@ -517,7 +481,6 @@ da=LYSSTYRKE
 ru=ЯРКОСТЬ
 uk=ЯСКРАВІСТЬ
 zh=亮度
-ar=السطوع
 
 en=How bright sonar makes the picture. 1 = unchanged.
 fr=Luminosité de l'image sous sonar. 1 = inchangée.
@@ -531,7 +494,6 @@ da=Hvor lyst sonaren gør billedet. 1 = uændret.
 ru=Насколько ярче сонар делает картинку. 1 = без изменений.
 uk=Наскільки яскравою сонар робить картинку. 1 = без змін.
 zh=声呐使画面变亮的程度。1 = 不变。
-ar=مدى سطوع الصورة مع السونار. 1 = دون تغيير.
 
 en=TINT RED
 fr=TEINTE ROUGE
@@ -545,7 +507,6 @@ da=TONE RØD
 ru=ОТТЕНОК: КРАСНЫЙ
 uk=ВІДТІНОК: ЧЕРВОНИЙ
 zh=红色调
-ar=أحمر الصبغة
 
 en=Red amount in the tint.
 fr=Part de rouge dans la teinte.
@@ -559,7 +520,6 @@ da=Mængden af rødt i farvetonen.
 ru=Доля красного в оттенке.
 uk=Частка червоного у відтінку.
 zh=色调中的红色量。
-ar=مقدار الأحمر في الصبغة.
 
 en=TINT GREEN
 fr=TEINTE VERTE
@@ -573,7 +533,6 @@ da=TONE GRØN
 ru=ОТТЕНОК: ЗЕЛЕНЫЙ
 uk=ВІДТІНОК: ЗЕЛЕНИЙ
 zh=绿色调
-ar=أخضر الصبغة
 
 en=Green amount in the tint.
 fr=Part de vert dans la teinte.
@@ -587,7 +546,6 @@ da=Mængden af grønt i farvetonen.
 ru=Доля зеленого в оттенке.
 uk=Частка зеленого у відтінку.
 zh=色调中的绿色量。
-ar=مقدار الأخضر في الصبغة.
 
 en=TINT BLUE
 fr=TEINTE BLEUE
@@ -601,7 +559,6 @@ da=TONE BLÅ
 ru=ОТТЕНОК: СИНИЙ
 uk=ВІДТІНОК: СИНІЙ
 zh=蓝色调
-ar=أزرق الصبغة
 
 en=Blue amount in the tint.
 fr=Part de bleu dans la teinte.
@@ -615,7 +572,6 @@ da=Mængden af blåt i farvetonen.
 ru=Доля синего в оттенке.
 uk=Частка синього у відтінку.
 zh=色调中的蓝色量。
-ar=مقدار الأزرق في الصبغة.
 
 en=GAMMA
 fr=GAMMA
@@ -629,7 +585,6 @@ da=GAMMA
 ru=ГАММА
 uk=ГАМА
 zh=伽马
-ar=غاما
 
 en=Lower = brighter shadows.
 fr=Plus bas = ombres plus claires.
@@ -643,7 +598,6 @@ da=Lavere = lysere skygger.
 ru=Ниже = светлее тени.
 uk=Менше = світліші тіні.
 zh=越低 = 阴影越亮。
-ar=أقل = ظلال أسطع.
 
 en=BLACK LEVEL
 fr=NIVEAU DE NOIR
@@ -657,7 +611,6 @@ da=SORTNIVEAU
 ru=УРОВЕНЬ ЧЕРНОГО
 uk=РІВЕНЬ ЧОРНОГО
 zh=黑电平
-ar=مستوى الأسود
 
 en=Makes pure black glow slightly.
 fr=Fait légèrement briller le noir pur.
@@ -671,7 +624,6 @@ da=Får ren sort til at gløde en smule.
 ru=Чистый черный слегка светится.
 uk=Чистий чорний трохи світиться.
 zh=让纯黑略微发亮。
-ar=يجعل الأسود الخالص يتوهج قليلا.
 
 en=NOISE
 fr=GRAIN
@@ -685,7 +637,6 @@ da=STØJ
 ru=ШУМ
 uk=ШУМ
 zh=噪点
-ar=التشويش
 
 en=Film grain. 0 = none, 1 = normal.
 fr=Grain de film. 0 = aucun, 1 = normal.
@@ -699,7 +650,6 @@ da=Filmkorn. 0 = intet, 1 = normal.
 ru=Зерно пленки. 0 = нет, 1 = обычно.
 uk=Плівкове зерно. 0 = немає, 1 = звичайне.
 zh=胶片颗粒。0 = 无，1 = 正常。
-ar=حبيبات الفيلم. 0 = بلا، 1 = عادي.
 
 en=SATURATION
 fr=SATURATION
@@ -713,7 +663,6 @@ da=MÆTNING
 ru=НАСЫЩЕННОСТЬ
 uk=НАСИЧЕНІСТЬ
 zh=饱和度
-ar=التشبع
 
 en=Colour amount. 0 = black and white.
 fr=Quantité de couleur. 0 = noir et blanc.
@@ -727,7 +676,6 @@ da=Farvemængde. 0 = sort-hvid.
 ru=Количество цвета. 0 = черно-белое.
 uk=Кількість кольору. 0 = чорно-біле.
 zh=色彩量。0 = 黑白。
-ar=مقدار اللون. 0 = أبيض وأسود.
 
 en=CONTRAST
 fr=CONTRASTE
@@ -741,7 +689,6 @@ da=KONTRAST
 ru=КОНТРАСТ
 uk=КОНТРАСТ
 zh=对比度
-ar=التباين
 
 en=Contrast. 1 = unchanged.
 fr=Contraste. 1 = inchangé.
@@ -755,7 +702,6 @@ da=Kontrast. 1 = uændret.
 ru=Контраст. 1 = без изменений.
 uk=Контраст. 1 = без змін.
 zh=对比度。1 = 不变。
-ar=التباين. 1 = دون تغيير.
 
 en=GLOW
 fr=HALO
@@ -769,7 +715,6 @@ da=GLØD
 ru=СВЕЧЕНИЕ
 uk=СЯЙВО
 zh=光晕
-ar=التوهج
 
 en=Glow around lights while sonar is on. 1 = unchanged.
 fr=Halo autour des lumières sous sonar. 1 = inchangé.
@@ -783,7 +728,6 @@ da=Glød omkring lys, mens sonaren er tændt. 1 = uændret.
 ru=Свечение вокруг огней при включенном сонаре. 1 = без изменений.
 uk=Сяйво навколо світла, коли сонар увімкнено. 1 = без змін.
 zh=声呐开启时光源周围的光晕。1 = 不变。
-ar=التوهج حول الأضواء أثناء تشغيل السونار. 1 = دون تغيير.
 
 en=TIGHT GLOW
 fr=HALO SERRÉ
@@ -797,7 +741,6 @@ da=SMAL GLØD
 ru=УЗКОЕ СВЕЧЕНИЕ
 uk=ВУЗЬКЕ СЯЙВО
 zh=紧凑光晕
-ar=توهج ضيق
 
 en=Sharp glow right around lights.
 fr=Halo net tout autour des lumières.
@@ -811,7 +754,6 @@ da=Skarp glød lige omkring lys.
 ru=Четкое свечение прямо у огней.
 uk=Різке сяйво біля самих джерел світла.
 zh=紧贴光源的锐利光晕。
-ar=توهج حاد حول الأضواء مباشرة.
 
 en=MEDIUM GLOW
 fr=HALO MOYEN
@@ -825,7 +767,6 @@ da=MELLEM GLØD
 ru=СРЕДНЕЕ СВЕЧЕНИЕ
 uk=СЕРЕДНЄ СЯЙВО
 zh=中光晕
-ar=توهج متوسط
 
 en=Medium glow. Lower = less blurry.
 fr=Halo moyen. Plus bas = moins flou.
@@ -839,7 +780,6 @@ da=Mellem glød. Lavere = mindre sløret.
 ru=Среднее свечение. Ниже = меньше размытия.
 uk=Середнє сяйво. Менше = менш розмито.
 zh=中等光晕。越低 = 越不模糊。
-ar=توهج متوسط. أقل = ضبابية أقل.
 
 en=WIDE HAZE
 fr=VOILE LARGE
@@ -853,7 +793,6 @@ da=BRED DIS
 ru=ШИРОКАЯ ДЫМКА
 uk=ШИРОКИЙ СЕРПАНОК
 zh=广域雾光
-ar=هالة واسعة
 
 en=Soft haze. Lower = less blurry.
 fr=Voile doux. Plus bas = moins flou.
@@ -867,7 +806,6 @@ da=Blød dis. Lavere = mindre sløret.
 ru=Мягкая дымка. Ниже = меньше размытия.
 uk=М’який серпанок. Менше = менш розмито.
 zh=柔和雾光。越低 = 越不模糊。
-ar=هالة ناعمة. أقل = ضبابية أقل.
 
 en=FADE TIME
 fr=DURÉE DU FONDU
@@ -881,7 +819,6 @@ da=OVERGANGSTID
 ru=ВРЕМЯ ПЕРЕХОДА
 uk=ЧАС ПЕРЕХОДУ
 zh=渐变时间
-ar=مدة التلاشي
 
 en=How long the effect takes to fade in and out.
 fr=Durée d'apparition et de disparition de l'effet.
@@ -895,4 +832,3 @@ da=Hvor lang tid effekten tager om at tone ind og ud.
 ru=Сколько времени эффект появляется и исчезает.
 uk=Скільки часу ефект з’являється та зникає.
 zh=效果淡入淡出所需的时间。
-ar=مدة ظهور التأثير وتلاشيه.
