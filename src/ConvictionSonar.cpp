@@ -3,6 +3,9 @@
 //   [NightVision] while sonar is on, raise exposure, tint the image green and (optionally) drop
 //                 the colour, faded in and out with the goggles.
 //
+// Builds: retail 1.04 and Ubisoft Connect 2015. LeadD3DRender RVAs are the same in both renderer
+// builds (0x4C097A39, 0x55DB6413); exe addresses below are retail, the Ubisoft ones are in the code.
+//
 // How the game draws sonar (LeadD3DRender.dll timestamp 0x4C097A39, addresses are RVAs):
 //   Sonar state: byte [[view]+0x6198]+0x1B4 (read by +0x2C382 and copied to view+0x642C, which
 //   another mod may force to 0; this mod reads the source byte, so that makes no difference).
@@ -422,10 +425,11 @@ void __fastcall TransStub(void* self, void* edx, void* list, int flag, const cha
 // ---------------------------------------------------------------------------------------------
 // Sonar pulse (Conviction_game.exe): thiscall 0x545B40 (float dt), ret 4
 // ---------------------------------------------------------------------------------------------
+// (exe: retail 1.04, Ubisoft Connect 2015)
 using SonarFxFn = void(__fastcall*)(void* goggles, void* edx, float dt);
-constexpr DWORD kVaSonarFx = 0x545B40;
-const DWORD kPulseCalls[] = {0x546021, 0x545E4D};
-constexpr DWORD kVaNetSession = 0x0142DFC4;  // byte != 0: networked lockstep session
+const DWORD kVaSonarFx = scc::VA(0x545B40, 0x54631E);
+const DWORD kPulseCalls[] = {scc::VA(0x546021, 0x5467FF), scc::VA(0x545E4D, 0x54662B)};
+const DWORD kVaNetSession = scc::VA(0x0142DFC4, 0x0142F084);  // byte != 0: networked lockstep session
 
 bool Networked() {
     __try {
@@ -557,6 +561,10 @@ void InstallPulseHook() {
         Log("Conviction_game.exe not at 0x400000 (%p); DisablePulse not installed", exe);
         return;
     }
+    if (!kVaSonarFx) {
+        Log("DisablePulse not available on %s", scc::BuildName(scc::GameBuild()));
+        return;
+    }
     void* stub = reinterpret_cast<void*>(&PulseStub);
     const unsigned char prologue[] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x18, 0x53, 0x8B, 0xD9};
     if (memcmp(reinterpret_cast<const void*>(kVaSonarFx), prologue, sizeof(prologue)) != 0) {
@@ -580,11 +588,7 @@ void InstallPulseHook() {
 
 void InstallHooks(HMODULE render) {
     BYTE* base = reinterpret_cast<BYTE*>(render);
-    auto nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + reinterpret_cast<const IMAGE_DOS_HEADER*>(base)->e_lfanew);
-    if (nt->FileHeader.TimeDateStamp != 0x4C097A39)
-        Log("LeadD3DRender.dll timestamp %08lX (expected 4C097A39); relying on byte checks",
-            nt->FileHeader.TimeDateStamp);
-    Log("LeadD3DRender.dll at %p", base);
+    Log("LeadD3DRender.dll at %p (%s)", base, scc::BuildName(scc::RenderBuild(render)));
     g_drawList = reinterpret_cast<DrawListFn>(base + kRvaDrawList);
 
     // Each feature is checked and installed on its own, so one changed site doesn't block the other.
@@ -714,7 +718,7 @@ void InstallEnhancedVision(BYTE* base) {
 // ---------------------------------------------------------------------------------------------
 // HideLastKnownPosition (exe, game thread)
 // ---------------------------------------------------------------------------------------------
-constexpr DWORD kVaLkp = 0x57102A;
+const DWORD kVaLkp = scc::VA(0x57102A, 0x571573);
 using LkpFn = void(__fastcall*)(void* pawn, void* edx, int visible);
 LkpFn g_origLkp = nullptr;
 
@@ -724,6 +728,10 @@ void __fastcall LkpHook(void* pawn, void* edx, int visible) {
 
 void InstallLkpHook() {
     if (reinterpret_cast<DWORD>(GetModuleHandleA(nullptr)) != 0x400000) return;
+    if (!kVaLkp) {
+        Log("HideLastKnownPosition not available on %s", scc::BuildName(scc::GameBuild()));
+        return;
+    }
     // push ebx ; push esi ; mov esi,ecx ; test byte [esi+0A98h],10h (11 bytes, position independent)
     // | push edi ; je
     if (!scc::CheckBytes(kVaLkp, "53 56 8B F1 F6 86 98 0A 00 00 10 57 74 18")) {
@@ -751,6 +759,10 @@ DWORD WINAPI Worker(LPVOID) {
         return 0;
     }
     WaitModuleReady(render);  // not while the loader is still relocating it
+    if (!scc::RenderBuild(render)) {
+        Log("LeadD3DRender.dll is an unknown build; renderer hooks not installed");
+        return 0;
+    }
     InstallHooks(render);
     InstallTransparentHook(reinterpret_cast<BYTE*>(render));
     InstallEnhancedVision(reinterpret_cast<BYTE*>(render));
@@ -793,7 +805,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
     if (ReadBool("MAIN", "Log", true)) {
         g_log = OpenLog(g_dir, "ConvictionSonar");
     }
-    Log("ConvictionSonar loaded");
+    Log("ConvictionSonar loaded (game build: %s)", scc::BuildName(scc::GameBuild()));
     IniTime(&g_iniTime);
     LoadSettings(true);
     InstallPulseHook();  // the exe is already mapped; patch it before the game ticks
