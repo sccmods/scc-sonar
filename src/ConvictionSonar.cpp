@@ -130,8 +130,8 @@ void LoadSettings(bool log) {
     s.hideSonarMaterial = ReadBool("Sonar", "HideSonarMaterial", true);
     s.skipDecals = ReadBool("Sonar", "SkipDecals", true);
     s.disablePulse = ReadBool("Sonar", "DisablePulse", true);
-    s.enhanced = ReadBool("Sonar", "EnhancedVision", false);
-    s.hideLkp = ReadBool("Highlight", "HideLastKnownPosition", false);  // not under DisableEnemyHighlight
+    s.enhanced = ReadBool("Sonar", "EnhancedVision", true);
+    s.hideLkp = ReadBool("Highlight", "HideLastKnownPosition", true);  // not under DisableEnemyHighlight
     s.nv = ReadBool("NightVision", "Enable", true);
     s.exposure = Clamp(ReadFloat("NightVision", "Exposure", 7.5f), 0.0f, 100.0f);
     s.color[0] = Clamp(ReadFloat("NightVision", "Red", 0.35f), 0.0f, 10.0f);
